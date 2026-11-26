@@ -1,0 +1,6 @@
+{
+  "name": "HayWey — Фильмы, трейлеры и нарезки",
+  "description": "Современный онлайн-кинозал для просмотра фильмов, трейлеров и эксклюзивных нарезок будущих выпусков через YouTube с поддержкой Supabase и Google-авторизации.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
