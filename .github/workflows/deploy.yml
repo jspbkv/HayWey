@@ -35,10 +35,12 @@ jobs:
 
       - name: Build project
         env:
+          VITE_BASE_PATH: '/HayWey/'
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_ADMIN_EMAIL: ${{ secrets.VITE_ADMIN_EMAIL }}
         run: npm run build
+
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
