@@ -7,6 +7,9 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
+
+
+  
   const localEnvPath = path.resolve(import.meta.dirname, '.env.local');
   if (fs.existsSync(localEnvPath)) {
     dotenv.config({path: localEnvPath, override: true});

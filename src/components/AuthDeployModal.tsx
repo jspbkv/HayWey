@@ -201,23 +201,40 @@ export function AuthDeployModal({
               </div>
             ) : (
               <div className="space-y-3">
-                <p className="text-sm text-[#5C5D66] dark:text-[#9899A2] leading-relaxed">
-                  {t.profileModal.signInDescription}
-                </p>
+                {isAuthenticating ? (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    aria-busy="true"
+                    className="rounded-xl border border-black/[0.08] dark:border-white/[0.08] p-4"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-11 h-11 rounded-full skeleton-shimmer shrink-0" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3.5 w-2/3 rounded-md skeleton-shimmer" />
+                        <div className="h-3 w-1/2 rounded-md skeleton-shimmer" />
+                      </div>
+                    </div>
+                    <p className="mt-3 text-xs text-[#5C5D66] dark:text-[#9899A2]">
+                      {t.profileModal.signingInGoogle}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-sm text-[#5C5D66] dark:text-[#9899A2] leading-relaxed">
+                      {t.profileModal.signInDescription}
+                    </p>
 
-                <button
-                  type="button"
-                  disabled={isAuthenticating}
-                  onClick={() => onGoogleSignIn(false)}
-                  className="w-full min-h-[46px] inline-flex items-center justify-center gap-3 px-5 py-2.5 rounded-xl bg-[#141416] hover:bg-black text-white dark:bg-[#F5F5F7] dark:hover:bg-white dark:text-black text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                  <span>
-                    {isAuthenticating
-                      ? t.profileModal.signingInGoogle
-                      : t.profileModal.continueGoogle}
-                  </span>
-                </button>
+                    <button
+                      type="button"
+                      onClick={() => onGoogleSignIn(false)}
+                      className="w-full min-h-[46px] inline-flex items-center justify-center gap-3 px-5 py-2.5 rounded-xl bg-[#141416] hover:bg-black text-white dark:bg-[#F5F5F7] dark:hover:bg-white dark:text-black text-sm font-semibold transition-colors cursor-pointer"
+                    >
+                      <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                      <span>{t.profileModal.continueGoogle}</span>
+                    </button>
+                  </>
+                )}
 
                 {pendingOAuthUrl && (
                   <div className="rounded-xl bg-black/[0.03] dark:bg-white/[0.04] border border-black/[0.09] dark:border-white/[0.1] p-3.5 space-y-2.5">

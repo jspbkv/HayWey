@@ -49,6 +49,10 @@ export interface TranslationStrings {
     emptyTitle: string;
     emptySubtitle: string;
     emptyHistorySubtitle: string;
+    emptySearchTitle: string;
+    emptySearchSubtitle: string;
+    emptySavedTitle: string;
+    emptySavedSubtitle: string;
     clearHistory: string;
     resetFilters: string;
     tabs: {
@@ -331,6 +335,12 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
         'Попробуйте изменить поисковый запрос или добавьте ролик по ссылке YouTube.',
       emptyHistorySubtitle:
         'Откройте любой фильм, трейлер или нарезку в кинозале — последние 10 просмотров появятся здесь.',
+      emptySearchTitle: 'По запросу ничего не найдено',
+      emptySearchSubtitle:
+        'Проверьте написание или попробуйте другое название, жанр или режиссёра.',
+      emptySavedTitle: 'В избранном пока ничего нет',
+      emptySavedSubtitle:
+        'Нажмите кнопку закладки на карточке фильма, чтобы сохранить его здесь.',
       clearHistory: 'Очистить историю',
       resetFilters: 'Показать весь каталог',
       tabs: {
@@ -636,6 +646,12 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
         'Издөө сөзүн өзгөртүп көрүңүз же YouTube шилтемеси аркылуу жаңы видео кошуңуз.',
       emptyHistorySubtitle:
         'Кинозалда каалаган тасманы же үзүндүнү ачыңыз — акыркы 10 көрүү ушул жерде сакталат.',
+      emptySearchTitle: 'Суроо боюнча эч нерсе табылган жок',
+      emptySearchSubtitle:
+        'Жазылышын текшерип көрүңүз же башка аталышты, жанрды же режиссердин атын жазып көрүңүз.',
+      emptySavedTitle: 'Тандалмалар азырынча бош',
+      emptySavedSubtitle:
+        'Тасманын карточкасындагы кыстарма баскычын басып, аны бул жерге сактаңыз.',
       clearHistory: 'Тарыхты тазалоо',
       resetFilters: 'Бардык каталогду көрсөтүү',
       tabs: {
@@ -941,6 +957,12 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
         'Try another search query or add a new video directly from a YouTube URL.',
       emptyHistorySubtitle:
         'Open any movie, trailer, or clip in the theater — your last 10 watched videos will appear here.',
+      emptySearchTitle: 'No matches for this search',
+      emptySearchSubtitle:
+        'Check the spelling or try another title, genre or director.',
+      emptySavedTitle: 'Your watchlist is empty',
+      emptySavedSubtitle:
+        'Use the bookmark button on any movie card to save it here.',
       clearHistory: 'Clear history',
       resetFilters: 'Show full catalog',
       tabs: {

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bookmark,
   Check,
   Search,
+  SearchX,
   SlidersHorizontal,
 } from 'lucide-react';
 import { INITIAL_CATALOG } from './data/catalog';
@@ -74,6 +76,7 @@ import {
   AuthDeployModal,
   ProfileModalTab,
 } from './components/AuthDeployModal';
+import { getYouTubeThumbnailUrl } from './utils/youtube';
 
 type FilterTab = 'all' | VideoCategory | 'saved' | 'history';
 
@@ -83,6 +86,22 @@ function buildVideoShareUrl(videoId: string): string {
   url.hash = '';
   url.searchParams.set('video', videoId);
   return url.toString();
+}
+
+function setMetaTag(
+  attribute: 'name' | 'property',
+  key: string,
+  content: string,
+) {
+  let element = document.head.querySelector<HTMLMetaElement>(
+    `meta[${attribute}="${key}"]`,
+  );
+  if (!element) {
+    element = document.createElement('meta');
+    element.setAttribute(attribute, key);
+    document.head.appendChild(element);
+  }
+  element.content = content;
 }
 
 export default function App() {
@@ -151,6 +170,79 @@ export default function App() {
   const toastTimerRef = useRef<number | null>(null);
 
   const t = TRANSLATIONS[locale];
+
+  useEffect(() => {
+    const activeItem = playingItem || detailItem;
+    const seoByLocale = {
+      ru: {
+        title: 'HayWey — Фильмы, трейлеры и будущие выпуски',
+        description:
+          'Современный онлайн-кинозал для просмотра фильмов, трейлеров и эксклюзивных нарезок будущих выпусков.',
+        locale: 'ru_RU',
+      },
+      kg: {
+        title: 'HayWey — Тасмалар, трейлерлер жана жакынкы чыгарылыштар',
+        description:
+          'Фильмдерди, трейлерлерди жана жакында чыга турган тандемдерди көрүү үчүн заманбап онлайн-кинозал.',
+        locale: 'ky_KG',
+      },
+      en: {
+        title: 'HayWey — Movies, Trailers and Upcoming Releases',
+        description:
+          'A modern online cinema for watching movies, trailers and exclusive previews of upcoming releases.',
+        locale: 'en_US',
+      },
+    };
+    const baseSeo = seoByLocale[locale];
+
+    const pageTitle = activeItem
+      ? `${activeItem.title} — HayWey`
+      : baseSeo.title;
+    const pageDescription = activeItem?.description || baseSeo.description;
+    const pageUrl = activeItem && playingItem
+      ? buildVideoShareUrl(activeItem.id)
+      : `${window.location.origin}${window.location.pathname}`;
+
+    let pageImage = `${window.location.origin}/pwa-512x512.png`;
+    if (activeItem) {
+      const rawImage = activeItem.posterUrl || getYouTubeThumbnailUrl(activeItem.youtubeId);
+      try {
+        pageImage = new URL(rawImage, window.location.origin).toString();
+      } catch {
+        pageImage = getYouTubeThumbnailUrl(activeItem.youtubeId);
+      }
+    }
+
+    document.title = pageTitle;
+    setMetaTag('name', 'description', pageDescription);
+    setMetaTag('property', 'og:type', activeItem ? 'video.other' : 'website');
+    setMetaTag('property', 'og:url', pageUrl);
+    setMetaTag('property', 'og:locale', baseSeo.locale);
+    setMetaTag('property', 'og:title', pageTitle);
+    setMetaTag('property', 'og:description', pageDescription);
+    setMetaTag('property', 'og:image', pageImage);
+    setMetaTag('property', 'og:image:alt', activeItem?.title || 'Логотип HayWey');
+    setMetaTag(
+      'property',
+      'og:image:width',
+      activeItem ? '1280' : '512',
+    );
+    setMetaTag(
+      'property',
+      'og:image:height',
+      activeItem ? '720' : '512',
+    );
+    setMetaTag('name', 'twitter:title', pageTitle);
+    setMetaTag('name', 'twitter:description', pageDescription);
+    setMetaTag('name', 'twitter:image', pageImage);
+
+    const canonical = document.head.querySelector<HTMLLinkElement>(
+      'link[rel="canonical"]',
+    );
+    if (canonical) {
+      canonical.href = pageUrl;
+    }
+  }, [detailItem, playingItem, locale]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -982,7 +1074,7 @@ export default function App() {
           </div>
 
           {/* Grid with Skeleton State & Empty State */}
-          {isSkeletonTransition ? (
+          {(isSkeletonTransition || (supabaseReady && isSyncingCatalog)) ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
               {Array.from({ length: 8 }).map((_, index) => (
                 <SkeletonCard key={index} />
@@ -1010,13 +1102,28 @@ export default function App() {
             </div>
           ) : (
             <div className="rounded-2xl bg-white/80 dark:bg-white/[0.03] backdrop-blur-md border border-black/[0.08] dark:border-white/[0.08] p-12 text-center">
+              <div className="mx-auto mb-4 w-12 h-12 rounded-full bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.08] dark:border-white/[0.1] flex items-center justify-center">
+                {searchQuery.trim() ? (
+                  <SearchX className="w-5 h-5 text-[#C78516] dark:text-[#E5A93C]" aria-hidden="true" />
+                ) : (
+                  <Bookmark className="w-5 h-5 text-[#C78516] dark:text-[#E5A93C]" aria-hidden="true" />
+                )}
+              </div>
               <p className="font-display text-lg font-medium mb-2">
-                {t.catalog.emptyTitle}
+                {searchQuery.trim()
+                  ? t.catalog.emptySearchTitle
+                  : activeTab === 'saved'
+                    ? t.catalog.emptySavedTitle
+                    : t.catalog.emptyTitle}
               </p>
               <p className="text-sm text-[#5C5D66] dark:text-[#9899A2] mb-6">
-                {activeTab === 'history' && historyIds.length === 0
-                  ? t.catalog.emptyHistorySubtitle
-                  : t.catalog.emptySubtitle}
+                {searchQuery.trim()
+                  ? t.catalog.emptySearchSubtitle
+                  : activeTab === 'saved'
+                    ? t.catalog.emptySavedSubtitle
+                    : activeTab === 'history' && historyIds.length === 0
+                      ? t.catalog.emptyHistorySubtitle
+                      : t.catalog.emptySubtitle}
               </p>
               <button
                 type="button"
