@@ -1036,32 +1036,14 @@ export default function App() {
       <footer className="border-t border-black/[0.07] dark:border-white/[0.07] bg-[#F6F5F2] dark:bg-black transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-row flex-nowrap items-center justify-between gap-3 text-[11px] sm:text-xs text-[#5C5D66] dark:text-[#9899A2]">
           <div className="inline-flex items-center gap-2 sm:gap-2.5 shrink-0 whitespace-nowrap">
-            <svg
+            <img
+              src={`${import.meta.env.BASE_URL}icon.svg?v=20261128`}
               width="20"
               height="20"
-              viewBox="0 0 28 28"
-              fill="none"
               aria-hidden="true"
+              alt=""
               className="shrink-0"
-            >
-              <rect
-                x="1.5"
-                y="1.5"
-                width="25"
-                height="25"
-                rx="7.5"
-                className="fill-[#141416] dark:fill-white/[0.08] stroke-black/[0.12] dark:stroke-white/[0.16]"
-                strokeWidth="1.2"
-              />
-              <path
-                d="M7.5 8.5V19.5M12.5 8.5V14M12.5 14H15.5M12.5 14V19.5"
-                stroke="#E5A93C"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path d="M17.2 10.2L21.5 14L17.2 17.8V10.2Z" fill="#F5F5F7" />
-            </svg>
+            />
             <span className="font-display text-[13px] sm:text-sm font-semibold tracking-tight text-[#141416] dark:text-[#F5F5F7]">
               HayWey
             </span>
