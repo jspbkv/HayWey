@@ -2,7 +2,6 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
-  Database,
   Eye,
   EyeOff,
   Film,
@@ -36,13 +35,11 @@ interface AdminPanelModalProps {
   isOpen: boolean;
   items: CinemaItem[];
   supabaseReady: boolean;
-  hasUnseededItems: boolean;
   isSyncing: boolean;
   t: TranslationStrings;
   onClose: () => void;
   onSaveItem: (item: CinemaItem) => Promise<boolean>;
   onDeleteItem: (id: string) => Promise<boolean>;
-  onSeedCatalog: () => Promise<void>;
   onRefresh: () => Promise<void>;
 }
 
@@ -62,13 +59,11 @@ export function AdminPanelModal({
   isOpen,
   items,
   supabaseReady,
-  hasUnseededItems,
   isSyncing,
   t,
   onClose,
   onSaveItem,
   onDeleteItem,
-  onSeedCatalog,
   onRefresh,
 }: AdminPanelModalProps) {
   const [mode, setMode] = useState<'list' | 'form'>('list');
@@ -77,7 +72,6 @@ export function AdminPanelModal({
   const [adminFilter, setAdminFilter] = useState<AdminFilter>('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [isSeeding, setIsSeeding] = useState(false);
 
   // Form fields
   const [urlInput, setUrlInput] = useState('');
@@ -360,12 +354,6 @@ export function AdminPanelModal({
     setConfirmDeleteId(null);
   };
 
-  const handleSeedClick = async () => {
-    setIsSeeding(true);
-    await onSeedCatalog();
-    setIsSeeding(false);
-  };
-
   const filterOptions: { id: AdminFilter; label: string }[] = [
     { id: 'all', label: t.admin.filterAll },
     { id: 'movie', label: t.catalog.tabs.movie },
@@ -521,19 +509,6 @@ export function AdminPanelModal({
 
                   {supabaseReady && (
                     <>
-                      {hasUnseededItems && (
-                        <button
-                          type="button"
-                          onClick={handleSeedClick}
-                          disabled={isSeeding}
-                          className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/[0.05] hover:bg-black/[0.1] dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-black/[0.08] dark:border-white/[0.1] text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
-                        >
-                          <Database className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>
-                            {isSeeding ? t.admin.seeding : t.admin.seedBtn}
-                          </span>
-                        </button>
-                      )}
                       <button
                         type="button"
                         onClick={() => void onRefresh()}

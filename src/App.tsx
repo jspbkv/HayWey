@@ -6,7 +6,6 @@ import {
   SearchX,
   SlidersHorizontal,
 } from 'lucide-react';
-import { INITIAL_CATALOG } from './data/catalog';
 import {
   AuthUser,
   CinemaItem,
@@ -18,14 +17,13 @@ import {
 } from './types/cinema';
 import { TRANSLATIONS } from './i18n/translations';
 import {
-  CatalogOverrides,
   completeOAuthCallbackFromMessage,
   deleteVideoInSupabase,
   fetchRatingsFromSupabase,
   fetchVideosFromSupabase,
   fetchWatchlistFromSupabase,
   isSupabaseConfigured,
-  loadCatalogOverrides,
+  loadCachedCatalog,
   loadCustomVideos,
   loadLocale,
   loadLocalUserRatings,
@@ -35,7 +33,7 @@ import {
   loadWatchlist,
   RatingAggregateMap,
   restoreSession,
-  saveCatalogOverrides,
+  saveCachedCatalog,
   saveCustomVideos,
   saveLocale,
   saveLocalUserRatings,
@@ -43,7 +41,6 @@ import {
   saveTheme,
   saveWatchHistory,
   saveWatchlist,
-  seedVideosToSupabase,
   signOutUser,
   startGoogleSignIn,
   subscribeAuthChanges,
@@ -110,11 +107,16 @@ export default function App() {
   const [customVideos, setCustomVideos] = useState<CinemaItem[]>(() =>
     loadCustomVideos(),
   );
-  const [catalogOverrides, setCatalogOverrides] = useState<CatalogOverrides>(
-    () => loadCatalogOverrides(),
+  const [initialCachedCatalog] = useState<CinemaItem[] | null>(() =>
+    supabaseReady ? loadCachedCatalog() : null,
   );
-  const [remoteVideos, setRemoteVideos] = useState<CinemaItem[] | null>(null);
-  const [isSyncingCatalog, setIsSyncingCatalog] = useState(false);
+  const [remoteVideos, setRemoteVideos] = useState<CinemaItem[] | null>(
+    initialCachedCatalog,
+  );
+  const [isSyncingCatalog, setIsSyncingCatalog] = useState(
+    supabaseReady && initialCachedCatalog === null,
+  );
+  const [catalogLoadError, setCatalogLoadError] = useState<string | null>(null);
 
   const [savedIds, setSavedIds] = useState<string[]>(() => loadWatchlist());
   const [remindedIds, setRemindedIds] = useState<string[]>(() =>
@@ -257,12 +259,27 @@ export default function App() {
   const refreshRemoteCatalog = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
     setIsSyncingCatalog(true);
+    setCatalogLoadError(null);
+    if (!navigator.onLine) {
+      setIsSyncingCatalog(false);
+      setCatalogLoadError('offline');
+      return;
+    }
+
     const { items, error } = await fetchVideosFromSupabase();
     setIsSyncingCatalog(false);
-    if (!error) {
+    if (error) {
+      setCatalogLoadError(error);
+    } else {
       setRemoteVideos(items);
     }
   }, []);
+
+  useEffect(() => {
+    if (remoteVideos !== null) {
+      saveCachedCatalog(remoteVideos);
+    }
+  }, [remoteVideos]);
 
   const refreshRatings = useCallback(async (uid?: string) => {
     if (!isSupabaseConfigured()) return;
@@ -426,21 +443,12 @@ export default function App() {
 
   // Full catalog visible in Admin Studio (includes drafts)
   const adminCatalog = useMemo(() => {
-    if (supabaseReady && remoteVideos && remoteVideos.length > 0) {
+    if (supabaseReady && remoteVideos !== null) {
       return remoteVideos;
     }
 
-    const deletedSet = new Set(catalogOverrides.deletedIds);
-    const mergedSeed = INITIAL_CATALOG.filter(
-      (item) => !deletedSet.has(item.id),
-    ).map((item) => catalogOverrides.updated[item.id] || item);
-
-    const mergedCustom = customVideos
-      .filter((item) => !deletedSet.has(item.id))
-      .map((item) => catalogOverrides.updated[item.id] || item);
-
-    return [...mergedCustom, ...mergedSeed];
-  }, [supabaseReady, remoteVideos, customVideos, catalogOverrides]);
+    return customVideos;
+  }, [supabaseReady, remoteVideos, customVideos]);
 
   // Public catalog shown to viewers (excludes drafts)
   const catalog = useMemo(
@@ -485,10 +493,6 @@ export default function App() {
       // Ignore history errors in restricted environments
     }
   }, [playingItem, pendingDeepLinkId]);
-
-  const hasUnseededItems = Boolean(
-    supabaseReady && (!remoteVideos || remoteVideos.length === 0),
-  );
 
   // 3 most recently added videos for the 'Recent' horizontal row
   const recentItems = useMemo(() => {
@@ -718,29 +722,16 @@ export default function App() {
           ? list.map((v) => (v.id === nextItem.id ? nextItem : v))
           : [nextItem, ...list];
       });
+      setCatalogLoadError(null);
       showToast(t.admin.savedToast);
       return true;
     }
 
     const existsInCustom = customVideos.some((v) => v.id === item.id);
-    const existsInSeed = INITIAL_CATALOG.some((v) => v.id === item.id);
-
     if (existsInCustom) {
       setCustomVideos((prev) => {
         const next = prev.map((v) => (v.id === item.id ? item : v));
         saveCustomVideos(next);
-        return next;
-      });
-    } else if (existsInSeed) {
-      setCatalogOverrides((prev) => {
-        const next: CatalogOverrides = {
-          deletedIds: prev.deletedIds.filter((id) => id !== item.id),
-          updated: {
-            ...prev.updated,
-            [item.id]: item,
-          },
-        };
-        saveCatalogOverrides(next);
         return next;
       });
     } else {
@@ -772,30 +763,8 @@ export default function App() {
       saveCustomVideos(next);
       return next;
     });
-    setCatalogOverrides((prev) => {
-      const nextUpdated = { ...prev.updated };
-      delete nextUpdated[id];
-      const next: CatalogOverrides = {
-        updated: nextUpdated,
-        deletedIds: prev.deletedIds.includes(id)
-          ? prev.deletedIds
-          : [...prev.deletedIds, id],
-      };
-      saveCatalogOverrides(next);
-      return next;
-    });
     showToast(t.admin.deletedToast);
     return true;
-  };
-
-  const handleSeedSupabaseCatalog = async () => {
-    const { error } = await seedVideosToSupabase(INITIAL_CATALOG);
-    if (error) {
-      showToast(error);
-      return;
-    }
-    await refreshRemoteCatalog();
-    showToast(t.admin.seededToast);
   };
 
   const handleGoogleSignIn = (previewAsAdmin = false) => {
@@ -927,6 +896,13 @@ export default function App() {
     { id: 'history', label: `${t.catalog.tabs.history} (${historyIds.length})` },
   ];
 
+  const isInitialCatalogLoading = Boolean(
+    supabaseReady &&
+      remoteVideos === null &&
+      catalog.length === 0 &&
+      isSyncingCatalog,
+  );
+
   return (
     <div className="min-h-screen bg-[#F6F5F2] dark:bg-black text-[#141416] dark:text-[#F5F5F7] flex flex-col transition-colors duration-200">
       <Navbar
@@ -936,52 +912,68 @@ export default function App() {
         onSelectSection={handleSelectNavSection}
       />
 
-      <main className="flex-1">
-        <HeroSpotlight
-          highlights={heroHighlights}
-          t={t}
-          onPlay={handlePlayItem}
-        />
+      <main className="flex-1" aria-busy={isInitialCatalogLoading}>
+        {isInitialCatalogLoading ? (
+          <section aria-hidden="true" className="border-b border-black/[0.07] dark:border-white/[0.07]">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                <div className="lg:col-span-5 space-y-4">
+                  <div className="h-3 w-32 rounded skeleton-shimmer" />
+                  <div className="h-9 w-4/5 rounded-lg skeleton-shimmer" />
+                  <div className="h-9 w-3/5 rounded-lg skeleton-shimmer" />
+                  <div className="h-4 w-full rounded skeleton-shimmer" />
+                  <div className="h-4 w-5/6 rounded skeleton-shimmer" />
+                  <div className="h-11 w-36 rounded-xl skeleton-shimmer" />
+                </div>
+                <div className="lg:col-span-7 aspect-video rounded-2xl skeleton-shimmer" />
+              </div>
+            </div>
+          </section>
+        ) : (
+          <>
+            <HeroSpotlight
+              highlights={heroHighlights}
+              t={t}
+              onPlay={handlePlayItem}
+            />
 
-        {/* Appears only when watch history exists — jumps straight into TheaterModal */}
-        <ContinueWatchingRow
-          historyItems={historyItems}
-          t={t}
-          onResume={handlePlayItem}
-        />
+            <ContinueWatchingRow
+              historyItems={historyItems}
+              t={t}
+              onResume={handlePlayItem}
+            />
 
-        {/* New 'Recent' horizontal scrolling row above the main catalog */}
-        <RecentRow
-          items={recentItems}
-          savedIds={savedIds}
-          t={t}
-          onPlay={setDetailItem}
-          onToggleSave={handleToggleSave}
-        />
+            <RecentRow
+              items={recentItems}
+              savedIds={savedIds}
+              t={t}
+              onPlay={setDetailItem}
+              onToggleSave={handleToggleSave}
+            />
 
-        {/* Upcoming Release Calendar & Notifications */}
-        <ReleaseCalendarSection
-          items={catalog}
-          remindedIds={remindedIds}
-          locale={locale}
-          t={t}
-          onSelectItem={setDetailItem}
-          onToggleReminder={handleToggleReminder}
-          onExportIcs={handleExportIcs}
-          onOpenNotifications={() => setIsNotificationsModalOpen(true)}
-        />
+            <ReleaseCalendarSection
+              items={catalog}
+              remindedIds={remindedIds}
+              locale={locale}
+              t={t}
+              onSelectItem={setDetailItem}
+              onToggleReminder={handleToggleReminder}
+              onExportIcs={handleExportIcs}
+              onOpenNotifications={() => setIsNotificationsModalOpen(true)}
+            />
 
-        {/* Recommended for you based on saved watchlist genres */}
-        <RecommendedSection
-          items={recommendations.items}
-          matchedGenres={recommendations.matchedGenres}
-          savedIds={savedIds}
-          getRatingStats={getRatingStats}
-          t={t}
-          onSelectItem={setDetailItem}
-          onToggleSave={handleToggleSave}
-          onShare={handleShareVideo}
-        />
+            <RecommendedSection
+              items={recommendations.items}
+              matchedGenres={recommendations.matchedGenres}
+              savedIds={savedIds}
+              getRatingStats={getRatingStats}
+              t={t}
+              onSelectItem={setDetailItem}
+              onToggleSave={handleToggleSave}
+              onShare={handleShareVideo}
+            />
+          </>
+        )}
 
         {/* Main Screening Catalog */}
         <section
@@ -1073,12 +1065,49 @@ export default function App() {
             </div>
           </div>
 
+          {catalogLoadError && catalog.length > 0 && (
+            <div
+              role="status"
+              className="mb-5 flex flex-col gap-3 rounded-xl border border-[#C78516]/30 bg-[#C78516]/[0.06] p-4 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-[#E5A93C]/30 dark:bg-[#E5A93C]/[0.06]"
+            >
+              <p className="text-[#5C5D66] dark:text-[#B8BAC4]">
+                {t.catalog.cachedCatalogNotice}
+              </p>
+              <button
+                type="button"
+                onClick={() => void refreshRemoteCatalog()}
+                className="min-h-[38px] shrink-0 rounded-lg bg-black/[0.06] px-3 py-1.5 text-xs font-semibold hover:bg-black/[0.1] dark:bg-white/[0.08] dark:hover:bg-white/[0.14]"
+              >
+                {t.catalog.retryButton}
+              </button>
+            </div>
+          )}
+
           {/* Grid with Skeleton State & Empty State */}
-          {(isSkeletonTransition || (supabaseReady && isSyncingCatalog)) ? (
+          {(isSkeletonTransition || isInitialCatalogLoading) ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
               {Array.from({ length: 8 }).map((_, index) => (
                 <SkeletonCard key={index} />
               ))}
+            </div>
+          ) : catalogLoadError && catalog.length === 0 ? (
+            <div
+              role="alert"
+              className="rounded-2xl bg-white/80 dark:bg-white/[0.03] backdrop-blur-md border border-black/[0.08] dark:border-white/[0.08] p-12 text-center"
+            >
+              <p className="font-display text-lg font-medium mb-2">
+                {t.catalog.loadErrorTitle}
+              </p>
+              <p className="text-sm text-[#5C5D66] dark:text-[#9899A2] mb-6">
+                {t.catalog.loadErrorSubtitle}
+              </p>
+              <button
+                type="button"
+                onClick={() => void refreshRemoteCatalog()}
+                className="min-h-[40px] px-5 py-2 rounded-xl bg-black/[0.06] hover:bg-black/[0.1] dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-sm font-medium cursor-pointer"
+              >
+                {t.catalog.retryButton}
+              </button>
             </div>
           ) : filteredItems.length > 0 ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
@@ -1089,7 +1118,7 @@ export default function App() {
                     key={item.id}
                     item={item}
                     isSaved={savedIds.includes(item.id)}
-                    viewCount={(item.views ?? 1200) + (viewDeltas[item.id] || 0)}
+                    viewCount={(item.views ?? 0) + (viewDeltas[item.id] || 0)}
                     ratingAvg={stats.average}
                     ratingCount={stats.count}
                     t={t}
@@ -1263,13 +1292,11 @@ export default function App() {
         isOpen={Boolean(user?.isAdmin && isAdminModalOpen)}
         items={adminCatalog}
         supabaseReady={supabaseReady}
-        hasUnseededItems={hasUnseededItems}
         isSyncing={isSyncingCatalog}
         t={t}
         onClose={() => setIsAdminModalOpen(false)}
         onSaveItem={handleAdminSaveItem}
         onDeleteItem={handleAdminDeleteItem}
-        onSeedCatalog={handleSeedSupabaseCatalog}
         onRefresh={refreshRemoteCatalog}
       />
 

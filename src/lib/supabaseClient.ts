@@ -21,18 +21,13 @@ const STORAGE_KEYS = {
   USER: 'kinokadr_auth_user_v1',
   WATCHLIST: 'kinokadr_watchlist_v1',
   CUSTOM_VIDEOS: 'kinokadr_custom_videos_v1',
-  CATALOG_OVERRIDES: 'haywey_catalog_overrides_v1',
+  CACHED_CATALOG: 'haywey_remote_catalog_cache_v1',
   THEME: 'kinokadr_theme_v1',
   LOCALE: 'kinokadr_locale_v1',
   REMINDERS: 'haywey_release_reminders_v1',
   HISTORY: 'haywey_watch_history_v1',
   RATINGS: 'haywey_user_ratings_v1',
 };
-
-export interface CatalogOverrides {
-  updated: Record<string, CinemaItem>;
-  deletedIds: string[];
-}
 
 interface SupabaseVideoRow {
   id: string;
@@ -548,36 +543,12 @@ export async function deleteVideoInSupabase(id: string): Promise<{
   }
 }
 
-export async function seedVideosToSupabase(items: CinemaItem[]): Promise<{
-  count: number;
-  error?: string;
-}> {
-  const client = getSupabaseClient();
-  if (!client) return { count: 0, error: 'Supabase not configured' };
-
-  try {
-    const rows = items.map(mapCinemaItemToRow);
-    const { data, error } = await client
-      .from('videos')
-      .upsert(rows, { onConflict: 'id' })
-      .select();
-
-    if (error) return { count: 0, error: error.message };
-    return { count: (data || []).length };
-  } catch (err) {
-    return {
-      count: 0,
-      error: err instanceof Error ? err.message : 'Failed to import catalog',
-    };
-  }
-}
-
 export function loadWatchlist(): string[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.WATCHLIST);
-    return raw ? (JSON.parse(raw) as string[]) : ['cosmos-horizon'];
+    return raw ? (JSON.parse(raw) as string[]) : [];
   } catch {
-    return ['cosmos-horizon'];
+    return [];
   }
 }
 
@@ -639,25 +610,23 @@ export function saveCustomVideos(items: CinemaItem[]): void {
   localStorage.setItem(STORAGE_KEYS.CUSTOM_VIDEOS, JSON.stringify(items));
 }
 
-export function loadCatalogOverrides(): CatalogOverrides {
+export function loadCachedCatalog(): CinemaItem[] | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.CATALOG_OVERRIDES);
-    if (!raw) return { updated: {}, deletedIds: [] };
-    const parsed = JSON.parse(raw) as Partial<CatalogOverrides>;
-    return {
-      updated: parsed.updated || {},
-      deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds : [],
-    };
+    const raw = localStorage.getItem(STORAGE_KEYS.CACHED_CATALOG);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as CinemaItem[]) : null;
   } catch {
-    return { updated: {}, deletedIds: [] };
+    return null;
   }
 }
 
-export function saveCatalogOverrides(overrides: CatalogOverrides): void {
-  localStorage.setItem(
-    STORAGE_KEYS.CATALOG_OVERRIDES,
-    JSON.stringify(overrides),
-  );
+export function saveCachedCatalog(items: CinemaItem[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.CACHED_CATALOG, JSON.stringify(items));
+  } catch (error) {
+    console.warn('Failed to cache the Supabase catalog', error);
+  }
 }
 
 export function loadWatchHistory(): string[] {

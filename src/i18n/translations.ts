@@ -46,6 +46,10 @@ export interface TranslationStrings {
     sortOldest: string;
     sortHighestRated: string;
     sortShortest: string;
+    loadErrorTitle: string;
+    loadErrorSubtitle: string;
+    cachedCatalogNotice: string;
+    retryButton: string;
     emptyTitle: string;
     emptySubtitle: string;
     emptyHistorySubtitle: string;
@@ -204,9 +208,6 @@ export interface TranslationStrings {
     subtitleSupabase: string;
     subtitlePreview: string;
     newVideoBtn: string;
-    seedBtn: string;
-    seeding: string;
-    seededToast: string;
     refreshBtn: string;
     statsTotal: string;
     statsPublished: string;
@@ -330,6 +331,11 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
       sortOldest: 'Сначала старые',
       sortHighestRated: 'С высоким рейтингом',
       sortShortest: 'Короткие сначала',
+      loadErrorTitle: 'Не удалось загрузить каталог',
+      loadErrorSubtitle: 'Проверьте подключение и попробуйте ещё раз.',
+      cachedCatalogNotice:
+        'Показан сохранённый каталог. Не удалось получить обновления.',
+      retryButton: 'Повторить',
       emptyTitle: 'Ничего не найдено',
       emptySubtitle:
         'Попробуйте изменить поисковый запрос или добавьте ролик по ссылке YouTube.',
@@ -517,9 +523,6 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
       subtitleSupabase: 'Подключено к Supabase · Изменения видны всем зрителям',
       subtitlePreview: 'Предпросмотр · Подключите Supabase для глобальной публикации',
       newVideoBtn: 'Выпустить видео',
-      seedBtn: 'Загрузить каталог в Supabase',
-      seeding: 'Импорт…',
-      seededToast: 'Стартовый каталог загружен в Supabase',
       refreshBtn: 'Обновить',
       statsTotal: 'Всего видео',
       statsPublished: 'Опубликовано',
@@ -590,7 +593,7 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
       iosStep1: '1. Нажмите кнопку «Поделиться» в нижней или верхней панели Safari.',
       iosStep2: '2. Прокрутите меню вниз и выберите «На экран «Домой»».',
       close: 'Закрыть',
-      offlineNotice: 'Офлайн-режим — показан сохранённый каталог.',
+      offlineNotice: 'Офлайн-режим',
     },
   },
   kg: {
@@ -641,6 +644,11 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
       sortOldest: 'Эскилери алдыда',
       sortHighestRated: 'Жогорку рейтингдүүлөр',
       sortShortest: 'Кыскалары алдыда',
+      loadErrorTitle: 'Каталог жүктөлгөн жок',
+      loadErrorSubtitle: 'Интернетти текшерип, кайра аракет кылыңыз.',
+      cachedCatalogNotice:
+        'Сакталган каталог көрсөтүлүүдө. Жаңыртууларды алуу мүмкүн болгон жок.',
+      retryButton: 'Кайра аракет кылуу',
       emptyTitle: 'Эч нерсе табылган жок',
       emptySubtitle:
         'Издөө сөзүн өзгөртүп көрүңүз же YouTube шилтемеси аркылуу жаңы видео кошуңуз.',
@@ -828,9 +836,6 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
       subtitleSupabase: 'Supabase туташты · Өзгөртүүлөр бардык көрүүчүлөргө көрүнөт',
       subtitlePreview: 'Алдын ала көрүү · Жалпы жарыялоо үчүн Supabase туташтырыңыз',
       newVideoBtn: 'Видео чыгаруу',
-      seedBtn: 'Каталогду Supabaseке жүктөө',
-      seeding: 'Жүктөлүүдө…',
-      seededToast: 'Баштапкы каталог Supabaseке жүктөлдү',
       refreshBtn: 'Жаңылоо',
       statsTotal: 'Бардык видеолор',
       statsPublished: 'Жарыяланды',
@@ -901,7 +906,7 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
       iosStep1: '1. Safari браузериндеги «Бөлүшүү» баскычын басыңыз.',
       iosStep2: '2. Тизмеден «Башкы экранга кошуу» пунктун тандаңыз.',
       close: 'Жабуу',
-      offlineNotice: 'Оффлайн режим — сакталган каталог көрсөтүлүүдө.',
+      offlineNotice: 'Оффлайн режим',
     },
   },
   en: {
@@ -952,6 +957,11 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
       sortOldest: 'Oldest first',
       sortHighestRated: 'Highest rated',
       sortShortest: 'Shortest first',
+      loadErrorTitle: 'Could not load the catalog',
+      loadErrorSubtitle: 'Check your connection and try again.',
+      cachedCatalogNotice:
+        'Showing the saved catalog. Updates could not be loaded.',
+      retryButton: 'Retry',
       emptyTitle: 'Nothing found',
       emptySubtitle:
         'Try another search query or add a new video directly from a YouTube URL.',
@@ -1139,9 +1149,6 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
       subtitleSupabase: 'Connected to Supabase · Changes go live for all viewers',
       subtitlePreview: 'Local preview · Connect Supabase env vars to publish globally',
       newVideoBtn: 'Release Video',
-      seedBtn: 'Import Starter Catalog to Supabase',
-      seeding: 'Importing…',
-      seededToast: 'Starter catalog imported to Supabase',
       refreshBtn: 'Refresh',
       statsTotal: 'Total Videos',
       statsPublished: 'Published',
@@ -1212,7 +1219,7 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
       iosStep1: '1. Tap the Share button in the Safari toolbar.',
       iosStep2: '2. Scroll down and tap Add to Home Screen.',
       close: 'Close',
-      offlineNotice: 'Offline mode — showing cached catalog.',
+      offlineNotice: 'Offline mode',
     },
   },
 };
